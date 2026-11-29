@@ -9,6 +9,8 @@ CONF_API_KEY = "api_key"
 CONF_SESSION_TOKEN = "session_token"
 CONF_ACCOUNT_ID = "account_id"
 CONF_HEAT_PRICE = "heat_price"
+CONF_USERNAME = "username"
+CONF_PASSWORD = "password"
 
 DEFAULT_ACCOUNT_ID = "1"
 

@@ -8,9 +8,10 @@ Installable via [HACS](https://hacs.xyz/) as a custom repository.
 
 ## How it works
 
-- **`custom_components/eneco_data/api.py`** — logs in via a saved NextAuth
-  session cookie and fetches one month of daily usage per request from the
-  usages API, from `FIRST_MONTH` up to the current month.
+- **`custom_components/eneco_data/api.py`** — gets an idToken from the
+  Mijn Eneco (NextAuth) session and fetches one month of daily usage per
+  request from the usages API, from `FIRST_MONTH` up to the current month.
+  When the session has expired it logs in again by itself (see below).
 - **`custom_components/eneco_data/parser.py`** — pure parsing logic
   (usages JSON → daily GJ → running total). No network, no HA dependency.
 - **`custom_components/eneco_data/coordinator.py`** — runs the fetch +
@@ -21,7 +22,7 @@ Installable via [HACS](https://hacs.xyz/) as a custom repository.
   statistics directly.
 - **`custom_components/eneco_data/config_flow.py`** — the UI setup flow
   (Settings → Devices & Services → Add Integration) and the reauth flow
-  that fires automatically when your session cookie expires.
+  that fires when the integration can't log in any more.
 
 The one entity the integration owns is a diagnostic "Last successful
 import" timestamp sensor, so you can see at a glance whether the daily
@@ -38,14 +39,18 @@ run is actually working.
 
 ## Getting the setup values
 
-There's no programmatic login — Eneco's login is password + emailed
-2FA-code gated, so the session token has to be obtained once by hand and
-pasted in. It renews itself automatically after that (every successful
-run reissues it with a fresh ~30-day expiry), so this is a one-time
-bootstrap step, not something you'll repeat regularly — until it does
-expire (e.g. after an extended period without HA running), at which point
-Home Assistant will prompt you to re-authenticate with a fresh token via
-the same flow.
+Eneco's idToken lives for an hour and its server-side refresh fails
+(`/api/auth/session` then returns `error: "RefreshAccessTokenError"` with
+the old token), so a pasted session cookie stops working within hours.
+The integration therefore logs in to Mijn Eneco itself whenever the
+session has expired: NextAuth sign-in → Okta authorize → Okta IDX
+(e-mail + password) → callback. While Eneco's Okta session is still
+alive this step is silent and no password is sent. If Eneco rejects the
+password, the integration stops after one attempt (so your account isn't
+locked) and asks you to re-authenticate.
+
+You can still use a session token instead of e-mail and password, but you
+will then have to re-authenticate every time it expires.
 
 - **Customer ID** — your Mijn Eneco customer number.
 - **Account number** — usually `1`. It's the number after `/accounts/` in
@@ -54,8 +59,12 @@ the same flow.
   move you to a new account after a contract change. If it changes later,
   update it under the integration's **Configure** options.
 - **API key** — the static `apikey` header value used by mijn-eneco.
-- **Session token** — log in to eneco.nl by hand, open DevTools →
-  Application/Storage → Cookies, and copy the value of
+- **Mijn Eneco e-mail and password** (recommended) — used only for the
+  automatic login described above. They are stored in Home Assistant's
+  config entry (`.storage/core.config_entries`), so anyone with access to
+  your Home Assistant config or its backups can read them.
+- **Session token** (alternative) — log in to eneco.nl by hand, open
+  DevTools → Application/Storage → Cookies, and copy the value of
   `__Secure-next-auth.session-token`.
 
 ## Adding it to the Energy Dashboard
@@ -75,9 +84,9 @@ the integration's **Configure** options. It then imports
 series is rewritten on every run, so a new price applies to all history.
 Leave it at 0 to skip costs.
 
-If Eneco rejects the stored session token or apikey, Home Assistant asks
-you to re-authenticate; the reauth form takes a fresh token and, if it
-changed, the new apikey.
+If the integration can't log in, or Eneco rejects the apikey, Home
+Assistant asks you to re-authenticate; the reauth form takes your e-mail
+and password (or a fresh token) and, if it changed, the new apikey.
 
 ## Testing
 
@@ -87,5 +96,6 @@ pytest
 ```
 
 `tests/test_parser.py` covers the usages parsing and running total with
-synthetic payloads. `tests/test_config_flow.py` and `tests/test_coordinator.py` use
+synthetic payloads. `tests/test_api_login.py` covers the automatic login
+against faked Okta responses. `tests/test_config_flow.py` and `tests/test_coordinator.py` use
 `pytest-homeassistant-custom-component` with a mocked API client.

@@ -6,29 +6,37 @@
           "customer_id": "Customer ID",
           "account_id": "Account number",
           "api_key": "API key",
+          "username": "Mijn Eneco e-mail",
+          "password": "Mijn Eneco password",
           "session_token": "Session token"
         },
         "data_description": {
           "customer_id": "Your Mijn Eneco customer number.",
           "account_id": "The account number in the usages request Mijn Eneco makes (…/customers/<customer ID>/accounts/<account number>/usages). Usually 1, but it can change after a contract change.",
           "api_key": "The static \"apikey\" header value used by mijn-eneco (see the integration's README for how to find this).",
-          "session_token": "The __Secure-next-auth.session-token cookie value, copied from your browser's DevTools after logging in to eneco.nl by hand."
+          "username": "Recommended. With your Mijn Eneco e-mail and password the integration logs in again by itself whenever Eneco's session expires (about every hour).",
+          "password": "Stored in Home Assistant's config entry and only sent to Eneco's login page (inloggen.eneco.nl).",
+          "session_token": "Only needed without e-mail and password: the __Secure-next-auth.session-token cookie value from your browser after logging in to eneco.nl. It expires within hours, so you will have to re-authenticate often."
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate Eneco Data",
-        "description": "Eneco rejected the stored credentials. Log in to eneco.nl by hand and paste a fresh session token. If the apikey changed, paste the new one as well.",
+        "description": "Eneco Data could not log in. Enter your Mijn Eneco e-mail and password (or paste a fresh session token). If the apikey changed, paste the new one as well.",
         "data": {
           "api_key": "API key",
+          "username": "Mijn Eneco e-mail",
+          "password": "Mijn Eneco password",
           "session_token": "Session token"
         }
       }
     },
     "error": {
-      "invalid_auth": "Invalid session token - it may be expired. Log in to eneco.nl by hand and copy a fresh one.",
+      "invalid_auth": "Invalid session token - it may be expired. Log in to eneco.nl by hand and copy a fresh one, or use your e-mail and password instead.",
       "invalid_api_key": "Eneco rejected the API key. Copy the current apikey header from a mijn-eneco request.",
       "invalid_account": "Eneco doesn't know this account number. Check the number in the usages request Mijn Eneco makes.",
-      "cannot_connect": "Could not reach the Eneco API."
+      "cannot_connect": "Could not reach the Eneco API.",
+      "invalid_login": "Logging in to Mijn Eneco failed. Check your e-mail and password; the log has Eneco's reason.",
+      "missing_auth": "Enter your Mijn Eneco e-mail and password, or a session token."
     },
     "abort": {
       "already_configured": "This Eneco customer is already configured.",

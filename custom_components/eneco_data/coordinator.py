@@ -27,7 +27,9 @@ from .const import (
     CONF_API_KEY,
     CONF_CUSTOMER_ID,
     CONF_HEAT_PRICE,
+    CONF_PASSWORD,
     CONF_SESSION_TOKEN,
+    CONF_USERNAME,
     COST_STAT_SLUG,
     DOMAIN,
     FIRST_MONTH,
@@ -57,8 +59,10 @@ class EnecoCoordinator(DataUpdateCoordinator[datetime]):
         self.client = EnecoClient(
             entry.data[CONF_CUSTOMER_ID],
             entry.data[CONF_API_KEY],
-            entry.data[CONF_SESSION_TOKEN],
+            entry.data.get(CONF_SESSION_TOKEN),
             account_id(entry),
+            entry.data.get(CONF_USERNAME),
+            entry.data.get(CONF_PASSWORD),
         )
 
     async def _async_update_data(self) -> datetime:
